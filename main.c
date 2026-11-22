@@ -5,21 +5,44 @@
 
 int main()
 {
+    glintstone_schema_t *schema1 = glintstone_cast_schema("$int $int $int $string");
+
     int a = 10;
     int b = 20;
-    char *c = "Starscourge Radahn";
+    int c = 30;
+    char *d = "Truffade Z-Type";
 
-    char *store = glintstone_store("$int $int $string", &a, &b, c);
+    glintstone_store(schema1, &a, &b, &c, d);
 
-    printf("%s\n", store + 8);
+    int e = 100;
+    int f = 200;
+    int g = 300;
+    char *h = "Pegassi Tezract";
 
-    int x;
-    int y;
-    char z[255];
+    glintstone_store(schema1, &e, &f, &g, h);
 
-    x = *((int *)store);
-    y = *((int *)(store + 4));
-    strcpy(z, (store + 8));
+    int i = 1000;
+    int j = 2000;
+    int k = 3000;
+    char *l = "Principe Deveste Eight";
 
-    printf("%d %d %s\n", x, y, z);
+    glintstone_store(schema1, &i, &j, &k, l);
+
+    glintstone_record_t *current = schema1->head;
+
+    while (current)
+    {
+        int xa = *((int *)current->record);
+        int xb = *((int *)(current->record + 4));
+        int xc = *((int *)(current->record + 8));
+        size_t xd_len = strlen(current->record + 12);
+        char *xd = (char *)malloc(sizeof(char) * (xd_len + 1));
+        strcpy(xd, current->record + 12);
+        xd[xd_len] = '\0';
+        printf("%d %d %d %s\n", xa, xb, xc, xd);
+        glintstone_record_t *freedom = current;
+        current = current->next;
+        free(xd);
+        free(freedom);
+    }
 }
