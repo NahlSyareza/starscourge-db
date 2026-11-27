@@ -3,6 +3,14 @@
 #include <stdlib.h>
 #include "glintstone.h"
 
+typedef struct test_t
+{
+    int a;
+    int b;
+    int c;
+    char *d;
+} test_t;
+
 int main()
 {
     glintstone_schema_t *schema1 = glintstone_cast_schema("$int $int $int $string");
@@ -44,6 +52,12 @@ int main()
         current = current->next;
         free(xd);
     }
+
+    test_t test_try;
+
+    glintstone_consume(schema1->schema_pattern, schema1->head->record, &test_try);
+
+    printf("%d %d %d %s\n", test_try.a, test_try.b, test_try.c, test_try.d);
 
     glintstone_clean(schema1);
 }

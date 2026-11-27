@@ -27,6 +27,7 @@ typedef struct glintstone_schema_t
 // char *glintstone_store(char *patterns, ...);
 GLINTSTONE_API void glintstone_store(glintstone_schema_t *schema, ...);
 GLINTSTONE_API glintstone_schema_t *glintstone_cast_schema(char *pattern);
+GLINTSTONE_API void glintstone_consume(char *pattern, char *record, void *ptr);
 GLINTSTONE_API void glintstone_clean(glintstone_schema_t *schema);
 
 #endif

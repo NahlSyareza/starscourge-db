@@ -5,55 +5,11 @@
 #include "glintstone.h"
 #include "auxlib.h"
 
-// typedef struct glintstone_n
-// {
-//     struct glintstone_n *next;
-//     void *item;
-// } glintstone_n;
-
-// typedef struct glintstone_ll
-// {
-//     glintstone_n *head;
-//     glintstone_n *tail;
-//     size_t size;
-// } glintstone_ll;
-
-// glintstone_ll *create_glintstone_ll()
-// {
-//     glintstone_ll *ll = (glintstone_ll *)malloc(sizeof(glintstone_ll));
-//     ll->head = NULL;
-//     ll->tail = NULL;
-//     ll->size = 0;
-
-//     return ll;
-// }
-
 typedef struct glintstone_pebble_t
 {
     size_t length;
     void *item;
 } glintstone_pebble_t;
-
-// Massive pointer freeing issue here
-// void push_glintstone_ll(glintstone_ll *ll, void *item)
-// {
-//     glintstone_n *n = (glintstone_n *)malloc(sizeof(glintstone_n));
-//     n->next = NULL;
-//     n->item = item;
-
-//     if (!ll->size)
-//     {
-//         ll->head = n;
-//         ll->tail = n;
-//     }
-//     else
-//     {
-//         ll->tail->next = n;
-//         ll->tail = n;
-//     }
-
-//     ll->size++;
-// }
 
 /**
  * See the input and outputs it's length
@@ -82,7 +38,7 @@ void cuckoo_glintstone(char *dest, char *generic, unsigned int *start_index, siz
 {
     for (int i = 0; i < (int)len; i++)
     {
-        dest[*start_index + i] = *((char *)(generic + i));
+        dest[*start_index + i] = *((generic + i));
     }
 
     *start_index += len;
@@ -94,36 +50,33 @@ void cuckoo_glintstone(char *dest, char *generic, unsigned int *start_index, siz
  */
 char *glintstone_slicer(char **input)
 {
-    size_t len = strlen(*input);
-    size_t internal_offset = 0;
-    char buff[64] = {0};
+    char buff[16] = {0};
 
-    for (int i = 0; i < (int)len; i++)
+    // Copied "$int " (6)
+    // Suppose "$string", no delimiter found, go to the if statement
+    void *delimiter_loc = _memccpy(buff, *input, ' ', strlen(*input) + 1);
+    unsigned int error_check = 0;
+
+    if (!delimiter_loc)
     {
-        if (*(*input + i) == ' ')
-        {
-            break;
-        }
-
-        // glintstone_append(buff, *(*input + i));
-        strncat(buff, *input + i, 1);
-        internal_offset++;
+        error_check++;
+        delimiter_loc = _memccpy(buff, *input, 0, strlen(*input) + 1);
     }
 
-    if (internal_offset < len)
-    {
-        *input = *input + internal_offset + 1;
-    }
-    else
-    {
-        *input = *input + internal_offset;
-    }
+    // strlen "$int " is 5
+    // Case no delimiter found: strlen "$string" is 7
+    size_t buff_len = strlen(buff);
 
-    char *r = (char *)malloc(sizeof(char) * (internal_offset + 1));
-    strcpy(r, buff);
-    r[internal_offset] = '\0';
+    // Case of no delimiter found, this is pizdec
+    char *carian_slicer = (char *)malloc(sizeof(char) * (strlen(buff) + error_check));
+    memcpy(carian_slicer, buff, buff_len - 1 + error_check);
+    *(carian_slicer + buff_len - 1 + error_check) = 0;
 
-    return r;
+    // Advance "$int $string", $string starts at index 5. Same as strlen "$int "
+    // Suppose "$string". Len is 7, need to go to 8
+    *input += buff_len;
+
+    return carian_slicer;
 }
 
 glintstone_schema_t *glintstone_cast_schema(char *pattern)
@@ -190,7 +143,6 @@ void glintstone_store(glintstone_schema_t *schema, ...)
 
     char pattern[16] = {1, 0};
 
-    // glintstone_ll *ll = create_glintstone_ll();
     linked_list_t *ll = auxl_create_linked_list();
 
     while (*pattern)
@@ -210,9 +162,11 @@ void glintstone_store(glintstone_schema_t *schema, ...)
             int *value = va_arg(args, int *);
             size_t value_length = glintstone_comparator(pattern, NULL);
             final_length += value_length;
+
             glintstone_pebble_t *pebble = (glintstone_pebble_t *)malloc(sizeof(glintstone_pebble_t));
             pebble->item = value;
             pebble->length = value_length;
+
             auxl_insert_linked_list(ll, pebble);
         }
         else if (!strcmp(pattern, "$string"))
@@ -220,9 +174,11 @@ void glintstone_store(glintstone_schema_t *schema, ...)
             char *value = va_arg(args, char *);
             size_t value_length = glintstone_comparator(pattern, value);
             final_length += value_length;
+
             glintstone_pebble_t *pebble = (glintstone_pebble_t *)malloc(sizeof(glintstone_pebble_t));
             pebble->item = value;
             pebble->length = value_length;
+
             auxl_insert_linked_list(ll, pebble);
         }
     }
@@ -250,6 +206,110 @@ void glintstone_store(glintstone_schema_t *schema, ...)
     glintstone_insertion(schema, record);
 
     auxl_clean_linked_list(ll);
+}
+
+int cuckoo_next_mult(int prev, int n)
+{
+    int next = ((prev / n) + 1) * n;
+
+    return next;
+}
+
+// Fix the pattern type shit.
+// Still uses the old pattern of 'i' or 'c' or 's' instead of the '$int' '$string'
+void glintstone_consume(char *pattern, char *record, void *ptr)
+{
+    size_t len = strlen(pattern);
+
+    unsigned int ptr_offset_total = 0;
+    unsigned int record_offset_total = 0;
+
+    char *internal_pattern = (char *)malloc(sizeof(char) + (strlen(pattern) + 1));
+    char *tracker = internal_pattern;
+    memcpy(internal_pattern, pattern, sizeof(char) * (strlen(pattern) + 1));
+
+    while (*internal_pattern)
+    {
+        char *carian = glintstone_slicer(&internal_pattern);
+
+        printf("%s:", carian);
+
+        if (!strcmp("$int", carian))
+        {
+            bool check = (ptr_offset_total % 4 == 0);
+
+            int num = *((int *)(record + record_offset_total));
+
+            printf(" %d", num);
+
+            if (check)
+            {
+                memcpy((char *)ptr + ptr_offset_total, (char *)&num, sizeof(int));
+            }
+            else
+            {
+                int pre_offset = cuckoo_next_mult(ptr_offset_total, 4);
+                memcpy((char *)ptr + pre_offset, (char *)&num, sizeof(int));
+            }
+
+            ptr_offset_total += 4;
+            record_offset_total += 4;
+        }
+        else if (!strcmp("$char", carian))
+        {
+            printf(" %c", *((char *)record + record_offset_total));
+            memcpy((char *)ptr + ptr_offset_total, (char *)record + record_offset_total, sizeof(char));
+            ptr_offset_total += 1;
+            record_offset_total += 1;
+        }
+        else if (!strcmp("$string", carian))
+        {
+            bool check = (ptr_offset_total % 8 == 0);
+
+            // printf(" (%d) ", record_offset_total);
+
+            char *tezeract = record + record_offset_total;
+
+            printf(" %s", tezeract);
+            if (check)
+            {
+                *((char **)((char *)ptr + ptr_offset_total)) = (char *)malloc(sizeof(char) + (strlen(tezeract) + 1));
+                memcpy(*((char **)((char *)ptr + ptr_offset_total)), tezeract, strlen(tezeract) + 1);
+            }
+            else
+            {
+                int pre_offset = cuckoo_next_mult(ptr_offset_total, 8);
+                *((char **)((char *)ptr + pre_offset)) = (char *)malloc(sizeof(char) + (strlen(tezeract) + 1));
+                memcpy(*((char **)((char *)ptr + pre_offset)), tezeract, strlen(tezeract) + 1);
+            }
+
+            ptr_offset_total += 8;
+            record_offset_total += strlen(record + record_offset_total) + 1;
+        }
+        else if (!strcmp("$double", carian))
+        {
+            bool check = (ptr_offset_total % 8 == 0);
+
+            if (check)
+            {
+            }
+            else
+            {
+                int pre_offset = cuckoo_next_mult(ptr_offset_total, 8);
+            }
+
+            ptr_offset_total += 8;
+        }
+
+        printf("\n");
+
+        free(carian);
+        carian = NULL;
+    }
+
+    return;
+
+    free(tracker);
 }
 
 void glintstone_clean(glintstone_schema_t *schema)
