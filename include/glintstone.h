@@ -1,5 +1,14 @@
 #include <stdio.h>
 
+#ifndef GLINTSTONE_H
+#define GLINTSTONE_H
+
+#if defined(_WIN32)
+#define GLINTSTONE_API __declspec(dllexport)
+#else
+#define GLINTSTONE_API GLINSTONE_API __attribute__((visibility("default")))
+#endif
+
 typedef struct glintstone_record_t
 {
     struct glintstone_record_t *next;
@@ -16,5 +25,8 @@ typedef struct glintstone_schema_t
 
 // void glintstone_consume(char *dest, void *generic, unsigned int *start_index, char *pattern);
 // char *glintstone_store(char *patterns, ...);
-void glintstone_store(glintstone_schema_t *schema, ...);
-glintstone_schema_t *glintstone_cast_schema(char *pattern);
+GLINTSTONE_API void glintstone_store(glintstone_schema_t *schema, ...);
+GLINTSTONE_API glintstone_schema_t *glintstone_cast_schema(char *pattern);
+GLINTSTONE_API void glintstone_clean(glintstone_schema_t *schema);
+
+#endif

@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
-#include <glintstone.h>
+#include "glintstone.h"
 
 int main()
 {
@@ -43,6 +43,7 @@ int main()
         glintstone_record_t *freedom = current;
         current = current->next;
         free(xd);
-        free(freedom);
     }
+
+    glintstone_clean(schema1);
 }

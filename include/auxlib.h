@@ -4,7 +4,16 @@
 #ifndef AUXLIB_H
 #define AUXLIB_H
 
-#define AUXLIB_API
+// #define AUXLIB_API
+#if defined(_WIN32)
+// #if defined(AUXLIB_EXPORTS)
+//     #define AUXLIB_API __declspec(dllexport)
+// # else
+#define AUXLIB_API __declspec(dllexport)
+// #endif
+#else
+#define AUXLIB_API AUXLIB_API __attribute__((visibility("default")))
+#endif
 
 typedef struct array_t
 {
@@ -33,5 +42,6 @@ AUXLIB_API void auxl_clean_array(array_t *array);
 AUXLIB_API linked_list_t *auxl_create_linked_list();
 AUXLIB_API void auxl_insert_linked_list(linked_list_t *linked_list, void *ptr);
 AUXLIB_API void auxl_clean_linked_list(linked_list_t *linked_list);
+AUXLIB_API void merge_sort(int *arr, int left, int right);
 
 #endif
