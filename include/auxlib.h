@@ -17,7 +17,8 @@
 
 typedef struct array_t
 {
-    int size;
+    int arr_size;
+    size_t data_size;
     void *arr;
 } array_t;
 

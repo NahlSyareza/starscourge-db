@@ -4,7 +4,7 @@ project(starscourge-db C)
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/include)
 
 add_executable(main main.c)
-add_executable(play play.c)
+add_executable(rnd rnd.c)
 
 if(MSVC)
    target_compile_options(main PRIVATE
@@ -18,13 +18,13 @@ if(MSVC)
       /INCREMENTAL:NO  
    )
    
-   target_compile_options(play PRIVATE
+   target_compile_options(rnd PRIVATE
       /fsanitize=address
       /Oy-   
       /Zi    
    )
 
-   target_link_options(play PRIVATE
+   target_link_options(rnd PRIVATE
       /DEBUG           
       /INCREMENTAL:NO  
    )
