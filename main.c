@@ -40,24 +40,11 @@ int main()
 
     while (current)
     {
-        int xa = *((int *)current->record);
-        int xb = *((int *)(current->record + 4));
-        int xc = *((int *)(current->record + 8));
-        size_t xd_len = strlen(current->record + 12);
-        char *xd = (char *)malloc(sizeof(char) * (xd_len + 1));
-        strcpy(xd, current->record + 12);
-        xd[xd_len] = '\0';
-        printf("%d %d %d %s\n", xa, xb, xc, xd);
-        glintstone_record_t *freedom = current;
+        test_t t;
+        glintstone_consume(schema1->schema_pattern, current->record, &t);
+        printf("%d %d %d %s\n", t.a, t.b, t.c, t.d);
         current = current->next;
-        free(xd);
     }
-
-    test_t test_try;
-
-    glintstone_consume(schema1->schema_pattern, schema1->head->record, &test_try);
-
-    printf("%d %d %d %s\n", test_try.a, test_try.b, test_try.c, test_try.d);
 
     glintstone_clean(schema1);
 }

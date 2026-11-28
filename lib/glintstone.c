@@ -14,7 +14,9 @@ typedef struct glintstone_pebble_t
 /**
  * See the input and outputs it's length
  * $int = 4 bytes
- * $string = until a null-terminator is found
+ * $string = until a null-terminator is found, it also includes the null terminator
+ * $double = 8 bytes
+ * $char = 1 bytes (unimplemented)
  */
 size_t glintstone_comparator(char *input, void *generic)
 {
@@ -36,10 +38,11 @@ size_t glintstone_comparator(char *input, void *generic)
 
 void cuckoo_glintstone(char *dest, char *generic, unsigned int *start_index, size_t len)
 {
-    for (int i = 0; i < (int)len; i++)
-    {
-        dest[*start_index + i] = *((generic + i));
-    }
+    memcpy(dest + *start_index, generic, len);
+    // for (int i = 0; i < (int)len; i++)
+    // {
+    //     dest[*start_index + i] = *((generic + i));
+    // }
 
     *start_index += len;
 }
@@ -108,7 +111,7 @@ glintstone_record_t *glintstone_cast_record(char *record)
 
 void glintstone_insertion(glintstone_schema_t *schema, glintstone_record_t *record)
 {
-    printf("%d\n", schema->size);
+    // printf("%d\n", schema->size);
 
     if (!schema->size)
     {
@@ -157,33 +160,18 @@ void glintstone_store(glintstone_schema_t *schema, ...)
 
         c = NULL;
 
-        if (!strcmp(pattern, "$int"))
-        {
-            int *value = va_arg(args, int *);
-            size_t value_length = glintstone_comparator(pattern, NULL);
-            final_length += value_length;
+        void *value = va_arg(args, void *);
+        size_t value_len = glintstone_comparator(pattern, value);
+        final_length += value_len;
 
-            glintstone_pebble_t *pebble = (glintstone_pebble_t *)malloc(sizeof(glintstone_pebble_t));
-            pebble->item = value;
-            pebble->length = value_length;
+        glintstone_pebble_t *pebble = (glintstone_pebble_t *)malloc(sizeof(glintstone_pebble_t));
+        pebble->item = value;
+        pebble->length = value_len;
 
-            auxl_insert_linked_list(ll, pebble);
-        }
-        else if (!strcmp(pattern, "$string"))
-        {
-            char *value = va_arg(args, char *);
-            size_t value_length = glintstone_comparator(pattern, value);
-            final_length += value_length;
-
-            glintstone_pebble_t *pebble = (glintstone_pebble_t *)malloc(sizeof(glintstone_pebble_t));
-            pebble->item = value;
-            pebble->length = value_length;
-
-            auxl_insert_linked_list(ll, pebble);
-        }
+        auxl_insert_linked_list(ll, pebble);
     }
 
-    printf("Final length: %lu\n", final_length);
+    // printf("Final length: %lu\n", final_length);
 
     char *storage = (char *)calloc(final_length, sizeof(char));
 
@@ -232,7 +220,7 @@ void glintstone_consume(char *pattern, char *record, void *ptr)
     {
         char *carian = glintstone_slicer(&internal_pattern);
 
-        printf("%s:", carian);
+        // printf("%s:", carian);
 
         if (!strcmp("$int", carian))
         {
@@ -240,7 +228,7 @@ void glintstone_consume(char *pattern, char *record, void *ptr)
 
             int num = *((int *)(record + record_offset_total));
 
-            printf(" %d", num);
+            // printf(" %d", num);
 
             if (check)
             {
@@ -257,7 +245,7 @@ void glintstone_consume(char *pattern, char *record, void *ptr)
         }
         else if (!strcmp("$char", carian))
         {
-            printf(" %c", *((char *)record + record_offset_total));
+            // printf(" %c", *((char *)record + record_offset_total));
             memcpy((char *)ptr + ptr_offset_total, (char *)record + record_offset_total, sizeof(char));
             ptr_offset_total += 1;
             record_offset_total += 1;
@@ -266,11 +254,9 @@ void glintstone_consume(char *pattern, char *record, void *ptr)
         {
             bool check = (ptr_offset_total % 8 == 0);
 
-            // printf(" (%d) ", record_offset_total);
-
             char *tezeract = record + record_offset_total;
 
-            printf(" %s", tezeract);
+            // printf(" %s", tezeract);
             if (check)
             {
                 *((char **)((char *)ptr + ptr_offset_total)) = (char *)malloc(sizeof(char) + (strlen(tezeract) + 1));
@@ -301,13 +287,11 @@ void glintstone_consume(char *pattern, char *record, void *ptr)
             ptr_offset_total += 8;
         }
 
-        printf("\n");
+        // printf("\n");
 
         free(carian);
         carian = NULL;
     }
-
-    return;
 
     free(tracker);
 }
