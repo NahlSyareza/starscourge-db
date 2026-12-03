@@ -76,7 +76,7 @@ char *glintstone_slicer(char **input)
     *(carian_slicer + buff_len - 1 + error_check) = 0;
 
     // Advance "$int $string", $string starts at index 5. Same as strlen "$int "
-    // Suppose "$string". Len is 7, need to go to 8
+    // Suppose "$string". Len is 7, then go to 7 where there is the null terminator
     *input += buff_len;
 
     return carian_slicer;
@@ -128,7 +128,7 @@ void glintstone_insertion(glintstone_schema_t *schema, glintstone_record_t *reco
 }
 
 /**
- * Real magic shit right here, but nah mostly it's for storing stuff
+ * Real magic right here, but nah mostly it's for storing stuff
  */
 void glintstone_store(glintstone_schema_t *schema, ...)
 {
