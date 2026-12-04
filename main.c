@@ -19,7 +19,5 @@ int main()
         .d = "Pegassi Reaper",
     };
 
-    glintstone_store(t1, &hc1.a, hc1.b, &hc1.c, hc1.d);
-
-
+    glintstone_store(t1, &hc1.a, &hc1.b, &hc1.c, &hc1.d);
 }

@@ -5,10 +5,10 @@
 #include "glintstone.h"
 #include "auxlib.h"
 
-typedef struct glintstone_pebble_t
-{
+typedef struct glintstone_pebble_t {
     size_t length;
-    void *item;
+    void *itemv1;
+    char* itemv2;
 } glintstone_pebble_t;
 
 /**
@@ -18,39 +18,24 @@ typedef struct glintstone_pebble_t
  * $double = 8 bytes
  * $char = 1 bytes (unimplemented)
  */
-size_t glintstone_comparator(char *input, void *generic)
-{
-    if (!strcmp(input, "$int"))
-    {
+size_t glintstone_comparator(char *input, void *generic) {
+    if (!strcmp(input, "$int")) {
         return 4;
-    }
-    else if (!strcmp(input, "$string"))
-    {
-        return strlen((char *)generic) + 1;
-    }
-    else if (!strcmp(input, "$double"))
-    {
+    } else if (!strcmp(input, "$string")) {
+        return strlen((char *) generic) + 1;
+    } else if (!strcmp(input, "$double")) {
         return 8;
     }
 
     return 0;
 }
 
-void cuckoo_glintstone(char *dest, char *generic, unsigned int *start_index, size_t len)
-{
-    printf("%llu\n", len);
-
-    memcpy(dest + *start_index, generic, len);
-
-    *start_index += len;
-}
 
 /**
  * Retrieves the pattern from a string
  * "$int $string $int" => "$int" "$string" "$int"
  */
-char *glintstone_slicer(char **input)
-{
+char *glintstone_slicer(char **input) {
     size_t input_len = strlen(*input);
 
     char *buff = calloc(input_len + 1, sizeof(char));
@@ -61,14 +46,11 @@ char *glintstone_slicer(char **input)
 
     size_t buff_len = strlen(buff);
 
-    if (loc)
-    {
+    if (loc) {
         retval = *input;
         *(*input + buff_len - 1) = 0;
         *input += buff_len;
-    }
-    else
-    {
+    } else {
         retval = *input;
         *input += buff_len;
     }
@@ -76,12 +58,11 @@ char *glintstone_slicer(char **input)
     return retval;
 }
 
-glintstone_schema_t *glintstone_cast_schema(char *pattern)
-{
-    glintstone_schema_t *schema = (glintstone_schema_t *)malloc(sizeof(glintstone_schema_t));
+glintstone_schema_t *glintstone_cast_schema(char *pattern) {
+    glintstone_schema_t *schema = (glintstone_schema_t *) malloc(sizeof(glintstone_schema_t));
 
     size_t len = strlen(pattern);
-    schema->schema_pattern = (char *)malloc(sizeof(char) * (len + 1));
+    schema->schema_pattern = (char *) malloc(sizeof(char) * (len + 1));
     strcpy(schema->schema_pattern, pattern);
     schema->schema_pattern[len] = '\0';
 
@@ -93,9 +74,8 @@ glintstone_schema_t *glintstone_cast_schema(char *pattern)
     return schema;
 }
 
-glintstone_record_t *glintstone_cast_record(char *record)
-{
-    glintstone_record_t *carian = (glintstone_record_t *)malloc(sizeof(glintstone_record_t));
+glintstone_record_t *glintstone_cast_record(char *record) {
+    glintstone_record_t *carian = (glintstone_record_t *) malloc(sizeof(glintstone_record_t));
     carian->record = record;
 
     carian->next = NULL;
@@ -103,17 +83,13 @@ glintstone_record_t *glintstone_cast_record(char *record)
     return carian;
 }
 
-void glintstone_insertion(glintstone_schema_t *schema, glintstone_record_t *record)
-{
+void glintstone_insertion(glintstone_schema_t *schema, glintstone_record_t *record) {
     // printf("%d\n", schema->size);
 
-    if (!schema->size)
-    {
+    if (!schema->size) {
         schema->head = record;
         schema->tail = record;
-    }
-    else
-    {
+    } else {
         schema->tail->next = record;
         schema->tail = record;
     }
@@ -121,16 +97,23 @@ void glintstone_insertion(glintstone_schema_t *schema, glintstone_record_t *reco
     schema->size++;
 }
 
+void cuckoo_glintstone(char *dest, char *generic, unsigned int *start_index, size_t len) {
+    printf("%llu\n", len);
+
+    memcpy(dest + *start_index, generic, len);
+
+    *start_index += len;
+}
+
 /**
  * Real magic right here, but nah mostly it's for storing stuff
  */
-void glintstone_store(glintstone_schema_t *schema, ...)
-{
+void glintstone_store(glintstone_schema_t *schema, ...) {
     va_list args;
     va_start(args, schema);
 
     size_t pattern_len = strlen(schema->schema_pattern);
-    char *copy = (char *)malloc(sizeof(char) * (pattern_len + 1));
+    char *copy = (char *) malloc(sizeof(char) * (pattern_len + 1));
     char *copy_ptr = copy;
 
     strcpy(copy, schema->schema_pattern);
@@ -140,27 +123,38 @@ void glintstone_store(glintstone_schema_t *schema, ...)
 
     linked_list_t *ll = auxl_create_linked_list();
 
-    while (*copy)
-    {
+    while (*copy) {
         char *c = glintstone_slicer(&copy);
 
         void *generic_value = va_arg(args, void *);
 
+        glintstone_pebble_t *pebble = malloc(sizeof(glintstone_pebble_t));
+        size_t value_len = 0;
+
         if (!strcmp(c, "$int")) {
             printf("Cast to int my nilla\n");
-            int actual_value = *(int*)generic_value;
+            int actual_value = *(int *) generic_value;
             printf("\t%d\n", actual_value);
+            value_len = glintstone_comparator(c, NULL);
+            pebble->itemv2 = malloc(sizeof(int));
+            memcpy(pebble->itemv2, (char*)&actual_value, sizeof(int));
         } else if (!strcmp(c, "$string")) {
             printf("Treat as string (char*) my nilla\n");
-            char* actual_value = generic_value;
+            char *actual_value = *(char**)generic_value;
             printf("\t%s\n", actual_value);
+            value_len = glintstone_comparator(c, actual_value);
+            pebble->itemv2 = malloc(sizeof(char) * value_len);
+            memcpy(pebble->itemv2, actual_value, value_len);
         }
 
-        size_t value_len = glintstone_comparator(c, generic_value);
+        if (!value_len) {
+            printf("value_len is 0. It should NOT BE 0 mfker\n");
+            exit(67);
+        }
+
         final_length += value_len;
 
-        glintstone_pebble_t *pebble = malloc(sizeof(glintstone_pebble_t));
-        pebble->item = generic_value;
+        // pebble->item = generic_value;
         pebble->length = value_len;
 
         auxl_insert_linked_list(ll, pebble);
@@ -174,10 +168,9 @@ void glintstone_store(glintstone_schema_t *schema, ...)
 
     node_t *current = ll->head;
 
-    while (current)
-    {
-        glintstone_pebble_t *pebble = (glintstone_pebble_t *)current->ptr;
-        cuckoo_glintstone(storage, pebble->item, &index, pebble->length);
+    while (current) {
+        glintstone_pebble_t *pebble = (glintstone_pebble_t *) current->ptr;
+        cuckoo_glintstone(storage, pebble->itemv2, &index, pebble->length);
         free(pebble);
         current = current->next;
     }
@@ -191,8 +184,7 @@ void glintstone_store(glintstone_schema_t *schema, ...)
     auxl_clean_linked_list(ll);
 }
 
-int cuckoo_next_mult(int prev, int n)
-{
+int cuckoo_next_mult(int prev, int n) {
     int next = ((prev / n) + 1) * n;
 
     return next;
@@ -200,82 +192,70 @@ int cuckoo_next_mult(int prev, int n)
 
 // Fix the pattern type shit.
 // Still uses the old pattern of 'i' or 'c' or 's' instead of the '$int' '$string'
-void glintstone_consume(char *pattern, char *record, void *ptr)
-{
+/**
+ *
+ * @param pattern self-explanatory nilla
+ * @param record the char* where the bytes are stored
+ * @param ptr target struct
+ */
+void glintstone_consume(char *pattern, char *record, void *ptr) {
     size_t len = strlen(pattern);
 
     unsigned int ptr_offset_total = 0;
     unsigned int record_offset_total = 0;
 
-    char *internal_pattern = (char *)malloc(sizeof(char) + (strlen(pattern) + 1));
+    char *internal_pattern = (char *) malloc(sizeof(char) + (strlen(pattern) + 1));
     char *tracker = internal_pattern;
     memcpy(internal_pattern, pattern, sizeof(char) * (strlen(pattern) + 1));
 
-    while (*internal_pattern)
-    {
+    while (*internal_pattern) {
         char *carian = glintstone_slicer(&internal_pattern);
 
         // printf("%s:", carian);
 
-        if (!strcmp("$int", carian))
-        {
+        if (!strcmp("$int", carian)) {
             bool check = (ptr_offset_total % 4 == 0);
 
-            int num = *((int *)(record + record_offset_total));
+            int num = *((int *) (record + record_offset_total));
 
             // printf(" %d", num);
 
-            if (check)
-            {
-                memcpy((char *)ptr + ptr_offset_total, (char *)&num, sizeof(int));
-            }
-            else
-            {
+            if (check) {
+                memcpy((char *) ptr + ptr_offset_total, (char *) &num, sizeof(int));
+            } else {
                 int pre_offset = cuckoo_next_mult(ptr_offset_total, 4);
-                memcpy((char *)ptr + pre_offset, (char *)&num, sizeof(int));
+                memcpy((char *) ptr + pre_offset, (char *) &num, sizeof(int));
             }
 
             ptr_offset_total += 4;
             record_offset_total += 4;
-        }
-        else if (!strcmp("$char", carian))
-        {
+        } else if (!strcmp("$char", carian)) {
             // printf(" %c", *((char *)record + record_offset_total));
-            memcpy((char *)ptr + ptr_offset_total, (char *)record + record_offset_total, sizeof(char));
+            memcpy((char *) ptr + ptr_offset_total, (char *) record + record_offset_total, sizeof(char));
             ptr_offset_total += 1;
             record_offset_total += 1;
-        }
-        else if (!strcmp("$string", carian))
-        {
+        } else if (!strcmp("$string", carian)) {
             bool check = (ptr_offset_total % 8 == 0);
 
             char *tezeract = record + record_offset_total;
 
             // printf(" %s", tezeract);
-            if (check)
-            {
-                *((char **)((char *)ptr + ptr_offset_total)) = (char *)malloc(sizeof(char) + (strlen(tezeract) + 1));
-                memcpy(*((char **)((char *)ptr + ptr_offset_total)), tezeract, strlen(tezeract) + 1);
-            }
-            else
-            {
+            if (check) {
+                *((char **) ((char *) ptr + ptr_offset_total)) = (char *) malloc(sizeof(char) + (strlen(tezeract) + 1));
+                memcpy(*((char **) ((char *) ptr + ptr_offset_total)), tezeract, strlen(tezeract) + 1);
+            } else {
                 int pre_offset = cuckoo_next_mult(ptr_offset_total, 8);
-                *((char **)((char *)ptr + pre_offset)) = (char *)malloc(sizeof(char) + (strlen(tezeract) + 1));
-                memcpy(*((char **)((char *)ptr + pre_offset)), tezeract, strlen(tezeract) + 1);
+                *((char **) ((char *) ptr + pre_offset)) = (char *) malloc(sizeof(char) + (strlen(tezeract) + 1));
+                memcpy(*((char **) ((char *) ptr + pre_offset)), tezeract, strlen(tezeract) + 1);
             }
 
             ptr_offset_total += 8;
             record_offset_total += strlen(record + record_offset_total) + 1;
-        }
-        else if (!strcmp("$double", carian))
-        {
+        } else if (!strcmp("$double", carian)) {
             bool check = (ptr_offset_total % 8 == 0);
 
-            if (check)
-            {
-            }
-            else
-            {
+            if (check) {
+            } else {
                 int pre_offset = cuckoo_next_mult(ptr_offset_total, 8);
             }
 
@@ -286,12 +266,10 @@ void glintstone_consume(char *pattern, char *record, void *ptr)
     free(tracker);
 }
 
-void glintstone_clean(glintstone_schema_t *schema)
-{
+void glintstone_clean(glintstone_schema_t *schema) {
     glintstone_record_t *current = schema->head;
 
-    while (current)
-    {
+    while (current) {
         glintstone_record_t *to_free = current;
         free(current->record);
         current = current->next;
