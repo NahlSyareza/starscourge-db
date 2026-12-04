@@ -38,11 +38,9 @@ size_t glintstone_comparator(char *input, void *generic)
 
 void cuckoo_glintstone(char *dest, char *generic, unsigned int *start_index, size_t len)
 {
+    printf("%llu\n", len);
+
     memcpy(dest + *start_index, generic, len);
-    // for (int i = 0; i < (int)len; i++)
-    // {
-    //     dest[*start_index + i] = *((generic + i));
-    // }
 
     *start_index += len;
 }
@@ -53,33 +51,29 @@ void cuckoo_glintstone(char *dest, char *generic, unsigned int *start_index, siz
  */
 char *glintstone_slicer(char **input)
 {
-    char buff[16] = {0};
+    size_t input_len = strlen(*input);
 
-    // Copied "$int " (6)
-    // Suppose "$string", no delimiter found, go to the if statement
-    void *delimiter_loc = _memccpy(buff, *input, ' ', strlen(*input) + 1);
-    unsigned int error_check = 0;
+    char *buff = calloc(input_len + 1, sizeof(char));
 
-    if (!delimiter_loc)
-    {
-        error_check++;
-        delimiter_loc = _memccpy(buff, *input, 0, strlen(*input) + 1);
-    }
+    void *loc = _memccpy(buff, *input, ' ', input_len + 1);
 
-    // strlen "$int " is 5
-    // Case no delimiter found: strlen "$string" is 7
+    char *retval;
+
     size_t buff_len = strlen(buff);
 
-    // Case of no delimiter found, this is pizdec
-    char *carian_slicer = (char *)malloc(sizeof(char) * (strlen(buff) + error_check));
-    memcpy(carian_slicer, buff, buff_len - 1 + error_check);
-    *(carian_slicer + buff_len - 1 + error_check) = 0;
+    if (loc)
+    {
+        retval = *input;
+        *(*input + buff_len - 1) = 0;
+        *input += buff_len;
+    }
+    else
+    {
+        retval = *input;
+        *input += buff_len;
+    }
 
-    // Advance "$int $string", $string starts at index 5. Same as strlen "$int "
-    // Suppose "$string". Len is 7, then go to 7 where there is the null terminator
-    *input += buff_len;
-
-    return carian_slicer;
+    return retval;
 }
 
 glintstone_schema_t *glintstone_cast_schema(char *pattern)
@@ -144,28 +138,29 @@ void glintstone_store(glintstone_schema_t *schema, ...)
 
     size_t final_length = 0;
 
-    char pattern[16] = {1, 0};
-
     linked_list_t *ll = auxl_create_linked_list();
 
-    while (*pattern)
+    while (*copy)
     {
         char *c = glintstone_slicer(&copy);
 
-        memset(pattern, 0, 16);
+        void *generic_value = va_arg(args, void *);
 
-        strcpy(pattern, c);
+        if (!strcmp(c, "$int")) {
+            printf("Cast to int my nilla\n");
+            int actual_value = *(int*)generic_value;
+            printf("\t%d\n", actual_value);
+        } else if (!strcmp(c, "$string")) {
+            printf("Treat as string (char*) my nilla\n");
+            char* actual_value = generic_value;
+            printf("\t%s\n", actual_value);
+        }
 
-        free(c);
-
-        c = NULL;
-
-        void *value = va_arg(args, void *);
-        size_t value_len = glintstone_comparator(pattern, value);
+        size_t value_len = glintstone_comparator(c, generic_value);
         final_length += value_len;
 
-        glintstone_pebble_t *pebble = (glintstone_pebble_t *)malloc(sizeof(glintstone_pebble_t));
-        pebble->item = value;
+        glintstone_pebble_t *pebble = malloc(sizeof(glintstone_pebble_t));
+        pebble->item = generic_value;
         pebble->length = value_len;
 
         auxl_insert_linked_list(ll, pebble);
@@ -173,7 +168,7 @@ void glintstone_store(glintstone_schema_t *schema, ...)
 
     // printf("Final length: %lu\n", final_length);
 
-    char *storage = (char *)calloc(final_length, sizeof(char));
+    char *storage = calloc(final_length, sizeof(char));
 
     unsigned int index = 0;
 
@@ -286,11 +281,6 @@ void glintstone_consume(char *pattern, char *record, void *ptr)
 
             ptr_offset_total += 8;
         }
-
-        // printf("\n");
-
-        free(carian);
-        carian = NULL;
     }
 
     free(tracker);

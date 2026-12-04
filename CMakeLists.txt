@@ -45,3 +45,5 @@ endif()
 
 target_link_libraries(main PRIVATE auxlib)
 target_link_libraries(main PRIVATE glintstone)
+
+add_subdirectory(lib)
